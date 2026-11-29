@@ -7,7 +7,7 @@ x-build: &build
 x-api: &api
   network_mode: service:web
   healthcheck:
-    test: [CMD-SHELL, 'python -c "from urllib.request import urlopen; urlopen(\"http://127.0.0.1:$${UVICORN_PORT}/openapi.json\", timeout=2)"']
+    test: [CMD-SHELL, 'python -c "from urllib.request import urlopen; urlopen(\"http://127.0.0.1:$${UVICORN_PORT}$${SERVICE_HEALTH_PATH}\", timeout=2)"']
     interval: 5s
     timeout: 3s
     retries: 36
@@ -35,6 +35,7 @@ services:
     environment:
       <<: *oidc
       UVICORN_PORT: "8110"
+      SERVICE_HEALTH_PATH: /ready
       APP_ENV: development
       LOG_LEVEL: info
 
@@ -48,6 +49,7 @@ services:
     environment:
       <<: *oidc
       UVICORN_PORT: "8111"
+      SERVICE_HEALTH_PATH: /ready
       APP_ENV: development
       LOG_LEVEL: info
       DATABASE_URL: postgresql+psycopg://profile_service:${PROFILE_DB_PASSWORD:?Set PROFILE_DB_PASSWORD}@postgres:5432/careeros_profile
@@ -65,6 +67,7 @@ services:
     environment:
       <<: *oidc
       UVICORN_PORT: "8112"
+      SERVICE_HEALTH_PATH: /health/ready
       APP_ENV: development
       LOG_LEVEL: info
       DATABASE_URL: postgresql+psycopg://job_service:${JOB_DB_PASSWORD:?Set JOB_DB_PASSWORD}@postgres:5432/careeros_job
@@ -82,6 +85,7 @@ services:
     environment:
       <<: *oidc
       UVICORN_PORT: "8113"
+      SERVICE_HEALTH_PATH: /health/ready
       MATCHING_DATABASE_URL: postgresql+psycopg://matching_service:${MATCHING_DB_PASSWORD:?Set MATCHING_DB_PASSWORD}@postgres:5432/careeros_matching
 
   resume:
@@ -94,6 +98,7 @@ services:
     environment:
       <<: *oidc
       UVICORN_PORT: "8114"
+      SERVICE_HEALTH_PATH: /health/ready
       RESUME_DATABASE_URL: postgresql+psycopg://resume_service:${RESUME_DB_PASSWORD:?Set RESUME_DB_PASSWORD}@postgres:5432/careeros_resume
       PROFILE_API_BASE_URL: http://127.0.0.1:8111
       JOB_API_BASE_URL: http://127.0.0.1:8112
@@ -114,6 +119,7 @@ services:
     environment:
       <<: *oidc
       UVICORN_PORT: "8115"
+      SERVICE_HEALTH_PATH: /readyz
       RESUME_API_BASE_URL: http://127.0.0.1:8114
       MATCHING_API_BASE_URL: http://127.0.0.1:8113
 
@@ -127,6 +133,7 @@ services:
     environment:
       <<: *oidc
       UVICORN_PORT: "8116"
+      SERVICE_HEALTH_PATH: /readyz
       APPLICATION_DATABASE_URL: postgresql+psycopg://application_service:${APPLICATION_DB_PASSWORD:?Set APPLICATION_DB_PASSWORD}@postgres:5432/careeros_application
       JOB_API_BASE_URL: http://127.0.0.1:8112
       RESUME_API_BASE_URL: http://127.0.0.1:8114
@@ -144,6 +151,7 @@ services:
     environment:
       <<: *oidc
       UVICORN_PORT: "8117"
+      SERVICE_HEALTH_PATH: /readyz
       COMMUNICATION_DATABASE_URL: postgresql+psycopg://communication_service:${COMMUNICATION_DB_PASSWORD:?Set COMMUNICATION_DB_PASSWORD}@postgres:5432/careeros_communication
       MATCHING_API_BASE_URL: http://127.0.0.1:8113
 
@@ -157,6 +165,7 @@ services:
     environment:
       <<: *oidc
       UVICORN_PORT: "8118"
+      SERVICE_HEALTH_PATH: /readyz
       ANALYTICS_DATABASE_URL: postgresql+psycopg://analytics_service:${ANALYTICS_DB_PASSWORD:?Set ANALYTICS_DB_PASSWORD}@postgres:5432/careeros_analytics
 
   ai-gateway:
@@ -172,6 +181,7 @@ services:
     environment:
       <<: *oidc
       UVICORN_PORT: "8119"
+      SERVICE_HEALTH_PATH: /health/live
       APP_ENV: development
       LOG_LEVEL: info
 
