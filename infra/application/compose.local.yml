@@ -1,0 +1,226 @@
+name: careeros-app-local
+
+x-build: &build
+  context: ../../..
+  dockerfile: infrastructure/infra/application/Dockerfile
+
+x-api: &api
+  network_mode: service:web
+  healthcheck:
+    test: [CMD-SHELL, 'python -c "from urllib.request import urlopen; urlopen(\"http://127.0.0.1:$${UVICORN_PORT}$${SERVICE_HEALTH_PATH}\", timeout=2)"']
+    interval: 5s
+    timeout: 3s
+    retries: 36
+
+x-oidc: &oidc
+  OIDC_ISSUER: http://localhost:8081/realms/careeros
+  OIDC_AUDIENCE: careeros-api
+  OIDC_JWKS_URL: http://127.0.0.1:8081/realms/careeros/protocol/openid-connect/certs
+
+services:
+  web:
+    build: {<<: *build, target: web}
+    ports:
+      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:5678:5678"
+    networks: [data, auth]
+
+  identity:
+    <<: *api
+    build:
+      <<: *build
+      target: api
+      args: {SERVICE: identity-service}
+    command: ["careeros_identity.adapters.http:create_app"]
+    environment:
+      <<: *oidc
+      UVICORN_PORT: "8110"
+      SERVICE_HEALTH_PATH: /ready
+      APP_ENV: development
+      LOG_LEVEL: info
+
+  profile:
+    <<: *api
+    build:
+      <<: *build
+      target: api
+      args: {SERVICE: profile-service}
+    command: ["careeros_profile.adapters.http:create_app"]
+    environment:
+      <<: *oidc
+      UVICORN_PORT: "8111"
+      SERVICE_HEALTH_PATH: /ready
+      APP_ENV: development
+      LOG_LEVEL: info
+      DATABASE_URL: postgresql+psycopg://profile_service:${PROFILE_DB_PASSWORD:?Set PROFILE_DB_PASSWORD}@postgres:5432/careeros_profile
+
+  job:
+    <<: *api
+    build:
+      <<: *build
+      target: api
+      args: {SERVICE: job-service}
+    command: ["careeros_job.bootstrap:create_application"]
+    env_file:
+      - path: ./.env.job
+        required: false
+    environment:
+      <<: *oidc
+      UVICORN_PORT: "8112"
+      SERVICE_HEALTH_PATH: /health/ready
+      APP_ENV: development
+      LOG_LEVEL: info
+      DATABASE_URL: postgresql+psycopg://job_service:${JOB_DB_PASSWORD:?Set JOB_DB_PASSWORD}@postgres:5432/careeros_job
+
+  matching:
+    <<: *api
+    build:
+      <<: *build
+      target: api
+      args: {SERVICE: matching-service}
+    command: ["careeros_matching.adapters.http:create_app"]
+    env_file:
+      - path: ./.env.matching
+        required: false
+    environment:
+      <<: *oidc
+      UVICORN_PORT: "8113"
+      SERVICE_HEALTH_PATH: /health/ready
+      MATCHING_DATABASE_URL: postgresql+psycopg://matching_service:${MATCHING_DB_PASSWORD:?Set MATCHING_DB_PASSWORD}@postgres:5432/careeros_matching
+
+  resume:
+    <<: *api
+    build:
+      <<: *build
+      target: api
+      args: {SERVICE: resume-service}
+    command: ["careeros_resume.bootstrap:create"]
+    environment:
+      <<: *oidc
+      UVICORN_PORT: "8114"
+      SERVICE_HEALTH_PATH: /health/ready
+      RESUME_DATABASE_URL: postgresql+psycopg://resume_service:${RESUME_DB_PASSWORD:?Set RESUME_DB_PASSWORD}@postgres:5432/careeros_resume
+      PROFILE_API_BASE_URL: http://127.0.0.1:8111
+      JOB_API_BASE_URL: http://127.0.0.1:8112
+      MATCHING_API_BASE_URL: http://127.0.0.1:8113
+      RESUME_S3_BUCKET: careeros-resumes
+      RESUME_S3_ENDPOINT: http://127.0.0.1:8333
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:?Set S3_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:?Set S3_SECRET_KEY}
+      AWS_EC2_METADATA_DISABLED: "true"
+
+  ats:
+    <<: *api
+    build:
+      <<: *build
+      target: api
+      args: {SERVICE: ats-service}
+    command: ["careeros_ats.bootstrap:create"]
+    environment:
+      <<: *oidc
+      UVICORN_PORT: "8115"
+      SERVICE_HEALTH_PATH: /readyz
+      RESUME_API_BASE_URL: http://127.0.0.1:8114
+      MATCHING_API_BASE_URL: http://127.0.0.1:8113
+
+  application:
+    <<: *api
+    build:
+      <<: *build
+      target: api
+      args: {SERVICE: application-service}
+    command: ["careeros_application.bootstrap:create"]
+    environment:
+      <<: *oidc
+      UVICORN_PORT: "8116"
+      SERVICE_HEALTH_PATH: /readyz
+      APPLICATION_DATABASE_URL: postgresql+psycopg://application_service:${APPLICATION_DB_PASSWORD:?Set APPLICATION_DB_PASSWORD}@postgres:5432/careeros_application
+      JOB_API_BASE_URL: http://127.0.0.1:8112
+      RESUME_API_BASE_URL: http://127.0.0.1:8114
+
+  communication:
+    <<: *api
+    build:
+      <<: *build
+      target: api
+      args: {SERVICE: communication-service}
+    command: ["careeros_communication.bootstrap:create"]
+    env_file:
+      - path: ./.env.communication
+        required: false
+    environment:
+      <<: *oidc
+      UVICORN_PORT: "8117"
+      SERVICE_HEALTH_PATH: /readyz
+      COMMUNICATION_DATABASE_URL: postgresql+psycopg://communication_service:${COMMUNICATION_DB_PASSWORD:?Set COMMUNICATION_DB_PASSWORD}@postgres:5432/careeros_communication
+      MATCHING_API_BASE_URL: http://127.0.0.1:8113
+
+  analytics:
+    <<: *api
+    build:
+      <<: *build
+      target: api
+      args: {SERVICE: analytics-service}
+    command: ["careeros_analytics.bootstrap:create"]
+    environment:
+      <<: *oidc
+      UVICORN_PORT: "8118"
+      SERVICE_HEALTH_PATH: /readyz
+      ANALYTICS_DATABASE_URL: postgresql+psycopg://analytics_service:${ANALYTICS_DB_PASSWORD:?Set ANALYTICS_DB_PASSWORD}@postgres:5432/careeros_analytics
+
+  ai-gateway:
+    <<: *api
+    build:
+      <<: *build
+      target: api
+      args: {SERVICE: ai-gateway}
+    command: ["careeros_ai_gateway.adapters.http:create_app"]
+    env_file:
+      - path: ./.env.ai-gateway
+        required: false
+    environment:
+      <<: *oidc
+      UVICORN_PORT: "8119"
+      SERVICE_HEALTH_PATH: /health/live
+      APP_ENV: development
+      LOG_LEVEL: info
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.49.7
+    network_mode: service:web
+    env_file:
+      - path: ./n8n.env
+        required: false
+    environment:
+      N8N_HOST: localhost
+      N8N_PORT: "5678"
+      N8N_LISTEN_ADDRESS: 0.0.0.0
+      N8N_EDITOR_BASE_URL: http://localhost:5678
+      N8N_SECURE_COOKIE: "false"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
+      EXECUTIONS_DATA_SAVE_ON_ERROR: none
+      EXECUTIONS_DATA_SAVE_MANUAL_EXECUTIONS: "false"
+      JOB_SERVICE_URL: http://127.0.0.1:8112
+      APPLICATION_SERVICE_URL: http://127.0.0.1:8116
+      COMMUNICATION_SERVICE_URL: http://127.0.0.1:8117
+    volumes:
+      - n8n_data:/home/node/.n8n
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:5678/healthz').then(r=>{if(!r.ok)process.exitCode=1})"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  n8n_data:
+
+networks:
+  data:
+    external: true
+    name: careeros-data
+  auth:
+    external: true
+    name: careeros-auth-local_default

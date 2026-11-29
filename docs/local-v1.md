@@ -1,0 +1,44 @@
+# Run CareerOS locally with Docker Compose
+
+Use the Workspace checkout with its submodules and Docker Compose 2.24 or
+newer. From the `infrastructure` directory, fill `infra/dependencies/.env`
+and `infra/keycloak/.env` from their adjacent examples. Use URL-safe local
+passwords for the PostgreSQL roles because Compose interpolates them into the
+database URLs. The existing `python scripts/bootstrap_local.py` can generate
+both files with Python 3.14.
+
+```sh
+docker compose --env-file infra/dependencies/.env -f infra/dependencies/compose.local.yml up -d --wait
+docker compose --env-file infra/keycloak/.env -f infra/keycloak/compose.local.yml up -d --wait
+node scripts/provision-local-keycloak.mjs --v1
+docker compose --env-file infra/dependencies/.env -f infra/application/compose.local.yml up -d --build --wait
+```
+
+Run the provisioning command on the first start, once Keycloak answers on
+port 8081. It requires Node.js and writes the local account credentials to the
+ignored `.local/keycloak-test-user.json`.
+
+Open [CareerOS](http://localhost:3000), [n8n](http://localhost:5678) or
+[Mailpit](http://localhost:8025). The Web and the ten APIs are built from the
+Workspace sources. The apps share the Web container's loopback network so
+the API settings' HTTPS policy still applies outside this local stack.
+The Web proxies HTTP APIs, Keycloak signing keys and S3 requests to their
+real services. Named volumes preserve app data when you stop the containers.
+
+## Integrations
+
+Set actual provider credentials in the relevant ignored files under
+`infra/application`. Use `.env.ai-gateway` for model and search providers,
+`.env.job` for discovery configuration, `.env.matching` for AI extraction
+and `.env.communication` for Telegram link signing. Use the corresponding
+service's configuration docs. The internal AI gateway address is
+`http://127.0.0.1:8119`.
+
+Import the n8n workflows you want to run, supply their credentials in n8n
+and put their runtime variables in `.env.n8n`. Keep workflow activation
+explicit. [n8n runbooks](https://github.com/FievezRomain/careeros-automation/tree/main/docs)
+
+Use the same Compose commands with `stop` to stop the stacks, starting
+with the application stack. This local setup is scoped to loopback and uses
+Keycloak development mode. See the [V1 release review](https://github.com/FievezRomain/careeros-workspace/blob/main/docs/quality/v1-security-review.md)
+for deployment requirements.
