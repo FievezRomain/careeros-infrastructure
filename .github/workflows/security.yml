@@ -98,3 +98,15 @@ jobs:
       - name: Stop local dependencies
         if: always()
         run: docker compose -f infra/dependencies/compose.local.yml down --volumes
+
+  backup-restore-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: bash -n tests/backup-restore-smoke.sh
+      - run: python -m py_compile scripts/backup_restore.py
+      - run: bash tests/backup-restore-smoke.sh

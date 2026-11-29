@@ -58,4 +58,4 @@ Named volumes preserve local state. Do not add `--volumes` unless intentionally 
 - The stack has no high availability, public ingress or production TLS configuration.
 - Local management and data ports must remain loopback-bound.
 - Production credentials come from environment-specific secret stores.
-- Backup and restore are delivered by V1-046; routing and service networks are delivered by V1-005.
+- Use the [V1 backup and restore runbook](backup-restore.md) to recover the local data volumes.
