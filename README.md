@@ -22,6 +22,7 @@ See:
 - [Local routing and health checks](docs/routing.md)
 - [Local Keycloak foundation](docs/keycloak.md)
 - [V1 backup and restore](docs/backup-restore.md)
+- [Run and test the V1 system locally](docs/local-v1.md)
 - [Central CareerOS workspace](https://github.com/FievezRomain/careeros-workspace)
 
 ## Status

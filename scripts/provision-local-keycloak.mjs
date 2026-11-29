@@ -1,12 +1,11 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 
-const root = new URL('../', import.meta.url);
 const envPath = new URL('../infra/keycloak/.env', import.meta.url);
 const fixturePath = new URL('../.local/keycloak-test-user.json', import.meta.url);
 const base = 'http://localhost:8081';
 
-if (!existsSync(envPath)) throw new Error('Run scripts/init-local-keycloak.ps1 first.');
+if (!existsSync(envPath)) throw new Error('Run python scripts/bootstrap_local.py first.');
 const values = Object.fromEntries(readFileSync(envPath, 'utf8').split(/\r?\n/)
   .filter((line) => line && !line.startsWith('#')).map((line) => {
     const separator = line.indexOf('=');
@@ -64,5 +63,9 @@ if (!existing.length) {
     credentials: [{ type: 'password', value: fixture.password, temporary: false }],
     realmRoles: ['user'],
   });
+}
+if (process.argv.includes('--v1')) {
+  const { provisionV1 } = await import('./local-v1-keycloak.mjs');
+  await provisionV1(api, username);
 }
 console.log('Local CareerOS fixture provisioned. Credentials remain in ignored .local/keycloak-test-user.json.');
