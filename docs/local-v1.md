@@ -1,47 +1,44 @@
-# Test CareerOS locally
+# Run CareerOS locally with Docker Compose
 
-Use the [workspace checkout](https://github.com/FievezRomain/careeros-workspace)
-with its submodules. Infrastructure provides the launcher and reads each API,
-the Web app and the Acceptance project from that checkout. Use Node.js 22.12+,
-Python 3.14, uv 0.13.9 and Docker Engine with Compose. The launcher calls
-uv as a Python module, so install it with `python -m pip install uv==0.13.9`.
-The services and bootstrap use the locked Python 3.14 environments.
-
-```sh
-git submodule update --init --recursive
-node infrastructure/scripts/local-v1.mjs install
-node infrastructure/scripts/local-v1.mjs start
-```
-
-Open [CareerOS](http://localhost:3000). Sign in with the synthetic user stored
-in the ignored `infrastructure/.local/keycloak-test-user.json`. The launcher
-starts the service-owned PostgreSQL databases, RabbitMQ, SeaweedFS, Keycloak
-and Mailpit using Compose, then runs all ten API factories and the Web app on
-loopback. Local Keycloak supplies a tenant claim and the grants required by
-the browser client. The test account and all records should remain synthetic.
-
-Use Ctrl+C to stop the Web and API processes. To stop Docker services while
-preserving their local volumes, run these from the workspace root.
+Use the Workspace checkout with its submodules and Docker Compose 2.24 or
+newer. From the `infrastructure` directory, fill `infra/dependencies/.env`
+and `infra/keycloak/.env` from their adjacent examples. Use URL-safe local
+passwords for the PostgreSQL roles because Compose interpolates them into the
+database URLs. The existing `python scripts/bootstrap_local.py` can generate
+both files with Python 3.14.
 
 ```sh
-docker compose --env-file infrastructure/infra/dependencies/.env -f infrastructure/infra/dependencies/compose.local.yml stop
-docker compose --env-file infrastructure/infra/keycloak/.env -f infrastructure/infra/keycloak/compose.local.yml stop
+docker compose --env-file infra/dependencies/.env -f infra/dependencies/compose.local.yml up -d --wait
+docker compose --env-file infra/keycloak/.env -f infra/keycloak/compose.local.yml up -d --wait
+node scripts/provision-local-keycloak.mjs --v1
+docker compose --env-file infra/dependencies/.env -f infra/application/compose.local.yml up -d --build --wait
 ```
 
-The browser supports manual profile and search-criteria checks against the live
-local APIs. A fresh installation starts with an empty catalog and funnel.
+Run the provisioning command on the first start, once Keycloak answers on
+port 8081. It requires Node.js and writes the local account credentials to the
+ignored `.local/keycloak-test-user.json`.
 
-## Automated local scenarios
+Open [CareerOS](http://localhost:3000), [n8n](http://localhost:5678) or
+[Mailpit](http://localhost:8025). The Web and the ten APIs are built from the
+Workspace sources. The apps share the Web container's loopback network so
+the API settings' HTTPS policy still applies outside this local stack.
+The Web proxies HTTP APIs, Keycloak signing keys and S3 requests to their
+real services. Named volumes preserve app data when you stop the containers.
 
-```sh
-node infrastructure/scripts/local-v1.mjs verify
-```
+## Integrations
 
-Run `verify` with the foreground launcher stopped. It runs the local smoke,
-the V1 journey and both n8n scenarios. For the startup and sign-in check alone,
-run `node infrastructure/scripts/local-v1.mjs smoke`. The smoke exercises the real
-Keycloak PKCE exchange and the Web-to-API proxy. The V1 journey runs in
-separate fixtures, with synthetic search, matching and Telegram data.
-The workflow tests launch n8n and simulated endpoints in disposable Docker
-environments. The fixtures supply event handoffs for isolated discovery and delivery checks. OpenAI, web search and Telegram
-are external integrations. Local development uses no provider credentials.
+Set actual provider credentials in the relevant ignored files under
+`infra/application`. Use `.env.ai-gateway` for model and search providers,
+`.env.job` for discovery configuration, `.env.matching` for AI extraction
+and `.env.communication` for Telegram link signing. Use the corresponding
+service's configuration docs. The internal AI gateway address is
+`http://127.0.0.1:8119`.
+
+Import the n8n workflows you want to run, supply their credentials in n8n
+and put their runtime variables in `.env.n8n`. Keep workflow activation
+explicit. [n8n runbooks](https://github.com/FievezRomain/careeros-automation/tree/main/docs)
+
+Use the same Compose commands with `stop` to stop the stacks, starting
+with the application stack. This local setup is scoped to loopback and uses
+Keycloak development mode. See the [V1 release review](https://github.com/FievezRomain/careeros-workspace/blob/main/docs/quality/v1-security-review.md)
+for deployment requirements.

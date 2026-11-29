@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { browserScopes } from '../scripts/local-v1-keycloak.mjs';
+import { browserScopes, webClient } from '../scripts/local-v1-keycloak.mjs';
 
-export async function verifyLocalLogin(issuer, origin, client) {
+async function verifyLocalLogin(issuer, origin, client) {
   const user = JSON.parse(await readFile(new URL('../.local/keycloak-test-user.json', import.meta.url)));
   const protocol = issuer + '/protocol/openid-connect';
   const verifier = randomBytes(32).toString('base64url');
@@ -53,3 +53,5 @@ export async function verifyLocalLogin(issuer, origin, client) {
   assert.equal((await fetch(analytics, { headers })).status, 200);
   console.log('Local Web, Keycloak PKCE, isolated API scopes and Analytics verified.');
 }
+
+await verifyLocalLogin('http://localhost:8081/realms/careeros', 'http://localhost:3000', webClient);
