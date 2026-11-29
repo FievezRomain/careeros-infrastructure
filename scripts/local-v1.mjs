@@ -166,7 +166,7 @@ async function start(smoke) {
   process.on('SIGINT', onStop);
   process.on('SIGTERM', onStop);
   try {
-    await run(python, ['scripts/bootstrap_local.py'], infra);
+    await run(interpreter('identity'), ['scripts/bootstrap_local.py'], infra);
     await compose('dependencies', 'up', '-d', '--wait', '--wait-timeout', '180');
     await compose('keycloak', 'up', '-d', '--wait', '--wait-timeout', '180');
     await waitFor(issuer + '/.well-known/openid-configuration');
@@ -200,7 +200,13 @@ try {
   const task = process.argv[2];
   if (task === 'install') await install();
   else if (task === 'start' || task === 'smoke') await start(task === 'smoke');
-  else throw new Error('Usage: node infrastructure/scripts/local-v1.mjs install|start|smoke');
+  else if (task === 'verify') {
+    await start(true);
+    const acceptance = join(workspace, 'acceptance-tests');
+    await run(process.execPath, ['--test', 'tests/v1-journey.acceptance.mjs'], acceptance);
+    await run(process.execPath, ['tests/application-follow-up.mjs'], acceptance);
+    await run(process.execPath, ['tests/telegram-workflow.mjs'], acceptance);
+  } else throw new Error('Usage: node infrastructure/scripts/local-v1.mjs install|start|smoke|verify');
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

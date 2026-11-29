@@ -3,7 +3,9 @@
 Use the [workspace checkout](https://github.com/FievezRomain/careeros-workspace)
 with its submodules. Infrastructure provides the launcher and reads each API,
 the Web app and the Acceptance project from that checkout. Use Node.js 22.12+,
-Python 3.14, uv 0.13.9 and Docker Engine with Compose.
+Python 3.14, uv 0.13.9 and Docker Engine with Compose. The launcher calls
+uv as a Python module, so install it with `python -m pip install uv==0.13.9`.
+The services and bootstrap use the locked Python 3.14 environments.
 
 ```sh
 git submodule update --init --recursive
@@ -32,13 +34,12 @@ local APIs. A fresh installation starts with an empty catalog and funnel.
 ## Automated local scenarios
 
 ```sh
-node infrastructure/scripts/local-v1.mjs smoke
-npm --prefix acceptance-tests run test:v1-journey
-npm --prefix acceptance-tests run test:application-follow-up
-npm --prefix acceptance-tests run test:telegram-workflow
+node infrastructure/scripts/local-v1.mjs verify
 ```
 
-Run `smoke` with the foreground launcher stopped. It exercises the real
+Run `verify` with the foreground launcher stopped. It runs the local smoke,
+the V1 journey and both n8n scenarios. For the startup and sign-in check alone,
+run `node infrastructure/scripts/local-v1.mjs smoke`. The smoke exercises the real
 Keycloak PKCE exchange and the Web-to-API proxy. The V1 journey runs in
 separate fixtures, with synthetic search, matching and Telegram data.
 The workflow tests launch n8n and simulated endpoints in disposable Docker
