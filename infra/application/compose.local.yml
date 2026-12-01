@@ -38,6 +38,10 @@ services:
       SERVICE_HEALTH_PATH: /ready
       APP_ENV: development
       LOG_LEVEL: info
+      ACCOUNT_EXPORT_ENDPOINTS: >-
+        {"profile":"http://127.0.0.1:8111","job":"http://127.0.0.1:8112",
+         "resume":"http://127.0.0.1:8114","application":"http://127.0.0.1:8116",
+         "communication":"http://127.0.0.1:8117"}
 
   profile:
     <<: *api

@@ -3,7 +3,9 @@ import { randomUUID } from 'node:crypto';
 export const webClient = 'careeros-local-web';
 export const browserScopes = ('profile:read profile:write jobs:read matching:recommendations:read ' +
   'resume:drafts:generate resume:versions:read resume:versions:write resume:versions:approve ' +
-  'ats:extractions:read applications:read applications:write applications:approve analytics:funnel:read').split(' ');
+  'ats:extractions:read applications:read applications:write applications:approve analytics:funnel:read ' +
+  'account:export messages:drafts:read notifications:history:read notifications:preferences:read ' +
+  'notifications:telegram:read').split(' ');
 
 export async function provisionV1(api, username) {
   const profile = await api('users/profile');
