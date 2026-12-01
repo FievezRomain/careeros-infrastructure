@@ -27,8 +27,10 @@ real services. Named volumes preserve app data when you stop the containers.
 
 ## Run published images
 
-Each Web or API repository publishes its image in `ghcr.io/fievezromain` with
-the exact service release tag. Copy
+Each Web or API repository calculates its next semantic version from merged
+pull-request labels and titles through Release Drafter, publishes the GitHub
+release, then publishes its image in `ghcr.io/fievezromain` with that version
+(for example `0.1.0`). Copy
 `infra/application/images.env.example` to the ignored
 `infra/application/.env.images` file and set every service version to the tag
 selected for that component. Keep `CAREEROS_REGISTRY` unchanged unless the
