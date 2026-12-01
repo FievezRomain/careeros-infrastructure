@@ -1,0 +1,55 @@
+services:
+  web:
+    image: ${CAREEROS_REGISTRY:-ghcr.io/fievezromain}/careeros-web:${CAREEROS_WEB_VERSION:?Set CAREEROS_WEB_VERSION}
+    pull_policy: always
+    build: !reset null
+
+  identity:
+    image: ${CAREEROS_REGISTRY:-ghcr.io/fievezromain}/careeros-identity-service:${CAREEROS_IDENTITY_VERSION:?Set CAREEROS_IDENTITY_VERSION}
+    pull_policy: always
+    build: !reset null
+
+  profile:
+    image: ${CAREEROS_REGISTRY:-ghcr.io/fievezromain}/careeros-profile-service:${CAREEROS_PROFILE_VERSION:?Set CAREEROS_PROFILE_VERSION}
+    pull_policy: always
+    build: !reset null
+
+  job:
+    image: ${CAREEROS_REGISTRY:-ghcr.io/fievezromain}/careeros-job-service:${CAREEROS_JOB_VERSION:?Set CAREEROS_JOB_VERSION}
+    pull_policy: always
+    build: !reset null
+
+  matching:
+    image: ${CAREEROS_REGISTRY:-ghcr.io/fievezromain}/careeros-matching-service:${CAREEROS_MATCHING_VERSION:?Set CAREEROS_MATCHING_VERSION}
+    pull_policy: always
+    build: !reset null
+
+  resume:
+    image: ${CAREEROS_REGISTRY:-ghcr.io/fievezromain}/careeros-resume-service:${CAREEROS_RESUME_VERSION:?Set CAREEROS_RESUME_VERSION}
+    pull_policy: always
+    build: !reset null
+
+  ats:
+    image: ${CAREEROS_REGISTRY:-ghcr.io/fievezromain}/careeros-ats-service:${CAREEROS_ATS_VERSION:?Set CAREEROS_ATS_VERSION}
+    pull_policy: always
+    build: !reset null
+
+  application:
+    image: ${CAREEROS_REGISTRY:-ghcr.io/fievezromain}/careeros-application-service:${CAREEROS_APPLICATION_VERSION:?Set CAREEROS_APPLICATION_VERSION}
+    pull_policy: always
+    build: !reset null
+
+  communication:
+    image: ${CAREEROS_REGISTRY:-ghcr.io/fievezromain}/careeros-communication-service:${CAREEROS_COMMUNICATION_VERSION:?Set CAREEROS_COMMUNICATION_VERSION}
+    pull_policy: always
+    build: !reset null
+
+  analytics:
+    image: ${CAREEROS_REGISTRY:-ghcr.io/fievezromain}/careeros-analytics-service:${CAREEROS_ANALYTICS_VERSION:?Set CAREEROS_ANALYTICS_VERSION}
+    pull_policy: always
+    build: !reset null
+
+  ai-gateway:
+    image: ${CAREEROS_REGISTRY:-ghcr.io/fievezromain}/careeros-ai-gateway:${CAREEROS_AI_GATEWAY_VERSION:?Set CAREEROS_AI_GATEWAY_VERSION}
+    pull_policy: always
+    build: !reset null

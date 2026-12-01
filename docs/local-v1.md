@@ -25,6 +25,27 @@ the API settings' HTTPS policy still applies outside this local stack.
 The Web proxies HTTP APIs, Keycloak signing keys and S3 requests to their
 real services. Named volumes preserve app data when you stop the containers.
 
+## Run published images
+
+Each Web or API repository publishes its image in `ghcr.io/fievezromain` with
+the exact service release tag. Copy
+`infra/application/images.env.example` to the ignored
+`infra/application/.env.images` file and set every service version to the tag
+selected for that component. Keep `CAREEROS_REGISTRY` unchanged unless the
+images are mirrored elsewhere.
+
+Sign in with `docker login ghcr.io` when the packages are private, then pull
+and start the versioned images without a local application build:
+
+```sh
+docker compose --env-file infra/dependencies/.env --env-file infra/application/.env.images -f infra/application/compose.local.yml -f infra/application/compose.images.yml pull
+docker compose --env-file infra/dependencies/.env --env-file infra/application/.env.images -f infra/application/compose.local.yml -f infra/application/compose.images.yml up -d --no-build --wait
+```
+
+The image override removes every CareerOS application `build` definition and
+always pulls the selected tag. Dependencies, Keycloak and n8n keep their
+separately pinned upstream images and existing startup commands.
+
 ## Integrations
 
 Set actual provider credentials in the relevant ignored files under
