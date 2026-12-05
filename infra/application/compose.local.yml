@@ -5,6 +5,8 @@ x-build: &build
   dockerfile: infrastructure/infra/application/Dockerfile
 
 x-api: &api
+  # Older API images declare a Uvicorn entrypoint. Compose supplies the full command.
+  entrypoint: []
   network_mode: service:web
   healthcheck:
     test: [CMD-SHELL, 'python -c "from urllib.request import urlopen; urlopen(\"http://127.0.0.1:$${UVICORN_PORT}$${SERVICE_HEALTH_PATH}\", timeout=2)"']
@@ -12,14 +14,16 @@ x-api: &api
     timeout: 3s
     retries: 36
 
-x-oidc: &oidc
-  OIDC_ISSUER: http://localhost:8081/realms/careeros
+x-api-environment: &api-environment
+  UVICORN_HOST: ${CAREEROS_API_BIND_HOST:-127.0.0.1}
+  OIDC_ISSUER: ${CAREEROS_OIDC_ISSUER:-http://localhost:8081/realms/careeros}
   OIDC_AUDIENCE: careeros-api
-  OIDC_JWKS_URL: http://127.0.0.1:8081/realms/careeros/protocol/openid-connect/certs
+  OIDC_JWKS_URL: ${CAREEROS_OIDC_JWKS_URL:-http://127.0.0.1:8081/realms/careeros/protocol/openid-connect/certs}
 
 services:
   web:
     build: {<<: *build, target: web}
+    command: ["nginx", "-g", "daemon off;"]
     ports:
       - "127.0.0.1:3000:3000"
       - "127.0.0.1:5678:5678"
@@ -31,9 +35,9 @@ services:
       <<: *build
       target: api
       args: {SERVICE: identity-service}
-    command: ["careeros_identity.adapters.http:create_app"]
+    command: ["uvicorn", "--factory", "--no-access-log", "careeros_identity.adapters.http:create_app"]
     environment:
-      <<: *oidc
+      <<: *api-environment
       UVICORN_PORT: "8110"
       SERVICE_HEALTH_PATH: /ready
       APP_ENV: development
@@ -45,9 +49,9 @@ services:
       <<: *build
       target: api
       args: {SERVICE: profile-service}
-    command: ["careeros_profile.adapters.http:create_app"]
+    command: ["uvicorn", "--factory", "--no-access-log", "careeros_profile.adapters.http:create_app"]
     environment:
-      <<: *oidc
+      <<: *api-environment
       UVICORN_PORT: "8111"
       SERVICE_HEALTH_PATH: /ready
       APP_ENV: development
@@ -60,12 +64,12 @@ services:
       <<: *build
       target: api
       args: {SERVICE: job-service}
-    command: ["careeros_job.bootstrap:create_application"]
+    command: ["uvicorn", "--factory", "--no-access-log", "careeros_job.bootstrap:create_application"]
     env_file:
       - path: ./.env.job
         required: false
     environment:
-      <<: *oidc
+      <<: *api-environment
       UVICORN_PORT: "8112"
       SERVICE_HEALTH_PATH: /health/ready
       APP_ENV: development
@@ -78,12 +82,12 @@ services:
       <<: *build
       target: api
       args: {SERVICE: matching-service}
-    command: ["careeros_matching.adapters.http:create_app"]
+    command: ["uvicorn", "--factory", "--no-access-log", "careeros_matching.adapters.http:create_app"]
     env_file:
       - path: ./.env.matching
         required: false
     environment:
-      <<: *oidc
+      <<: *api-environment
       UVICORN_PORT: "8113"
       SERVICE_HEALTH_PATH: /health/ready
       MATCHING_DATABASE_URL: postgresql+psycopg://matching_service:${MATCHING_DB_PASSWORD:?Set MATCHING_DB_PASSWORD}@postgres:5432/careeros_matching
@@ -94,9 +98,9 @@ services:
       <<: *build
       target: api
       args: {SERVICE: resume-service}
-    command: ["careeros_resume.bootstrap:create"]
+    command: ["uvicorn", "--factory", "--no-access-log", "careeros_resume.bootstrap:create"]
     environment:
-      <<: *oidc
+      <<: *api-environment
       UVICORN_PORT: "8114"
       SERVICE_HEALTH_PATH: /health/ready
       RESUME_DATABASE_URL: postgresql+psycopg://resume_service:${RESUME_DB_PASSWORD:?Set RESUME_DB_PASSWORD}@postgres:5432/careeros_resume
@@ -115,9 +119,9 @@ services:
       <<: *build
       target: api
       args: {SERVICE: ats-service}
-    command: ["careeros_ats.bootstrap:create"]
+    command: ["uvicorn", "--factory", "--no-access-log", "careeros_ats.bootstrap:create"]
     environment:
-      <<: *oidc
+      <<: *api-environment
       UVICORN_PORT: "8115"
       SERVICE_HEALTH_PATH: /readyz
       RESUME_API_BASE_URL: http://127.0.0.1:8114
@@ -129,9 +133,9 @@ services:
       <<: *build
       target: api
       args: {SERVICE: application-service}
-    command: ["careeros_application.bootstrap:create"]
+    command: ["uvicorn", "--factory", "--no-access-log", "careeros_application.bootstrap:create"]
     environment:
-      <<: *oidc
+      <<: *api-environment
       UVICORN_PORT: "8116"
       SERVICE_HEALTH_PATH: /readyz
       APPLICATION_DATABASE_URL: postgresql+psycopg://application_service:${APPLICATION_DB_PASSWORD:?Set APPLICATION_DB_PASSWORD}@postgres:5432/careeros_application
@@ -144,12 +148,12 @@ services:
       <<: *build
       target: api
       args: {SERVICE: communication-service}
-    command: ["careeros_communication.bootstrap:create"]
+    command: ["uvicorn", "--factory", "--no-access-log", "careeros_communication.bootstrap:create"]
     env_file:
       - path: ./.env.communication
         required: false
     environment:
-      <<: *oidc
+      <<: *api-environment
       UVICORN_PORT: "8117"
       SERVICE_HEALTH_PATH: /readyz
       COMMUNICATION_DATABASE_URL: postgresql+psycopg://communication_service:${COMMUNICATION_DB_PASSWORD:?Set COMMUNICATION_DB_PASSWORD}@postgres:5432/careeros_communication
@@ -161,9 +165,9 @@ services:
       <<: *build
       target: api
       args: {SERVICE: analytics-service}
-    command: ["careeros_analytics.bootstrap:create"]
+    command: ["uvicorn", "--factory", "--no-access-log", "careeros_analytics.bootstrap:create"]
     environment:
-      <<: *oidc
+      <<: *api-environment
       UVICORN_PORT: "8118"
       SERVICE_HEALTH_PATH: /readyz
       ANALYTICS_DATABASE_URL: postgresql+psycopg://analytics_service:${ANALYTICS_DB_PASSWORD:?Set ANALYTICS_DB_PASSWORD}@postgres:5432/careeros_analytics
@@ -174,12 +178,12 @@ services:
       <<: *build
       target: api
       args: {SERVICE: ai-gateway}
-    command: ["careeros_ai_gateway.adapters.http:create_app"]
+    command: ["uvicorn", "--factory", "--no-access-log", "careeros_ai_gateway.adapters.http:create_app"]
     env_file:
       - path: ./.env.ai-gateway
         required: false
     environment:
-      <<: *oidc
+      <<: *api-environment
       UVICORN_PORT: "8119"
       SERVICE_HEALTH_PATH: /health/live
       APP_ENV: development
