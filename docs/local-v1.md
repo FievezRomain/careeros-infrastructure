@@ -25,6 +25,12 @@ the API settings' HTTPS policy still applies outside this local stack.
 The Web proxies HTTP APIs, Keycloak signing keys and S3 requests to their
 real services. Named volumes preserve app data when you stop the containers.
 
+The application Compose file supplies the complete Nginx and Uvicorn startup
+commands in both build and image modes. It also clears the entrypoint of older
+API images so the same command works with either image generation. Set
+`CAREEROS_API_BIND_HOST` in the Compose environment to change the API bind
+address. The shared local network defaults to `127.0.0.1`.
+
 ## Run published images
 
 Each Web or API repository calculates its next semantic version from merged

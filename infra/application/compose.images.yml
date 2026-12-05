@@ -3,7 +3,6 @@ services:
     image: ${CAREEROS_REGISTRY:-ghcr.io/fievezromain}/careeros-web:${CAREEROS_WEB_VERSION:?Set CAREEROS_WEB_VERSION}
     pull_policy: always
     build: !reset null
-    command: ["nginx", "-g", "daemon off;"]
     environment:
       NGINX_ENVSUBST_FILTER: "^CAREEROS_NGINX_"
       CAREEROS_OIDC_ISSUER: ${CAREEROS_OIDC_ISSUER:?Set CAREEROS_OIDC_ISSUER}
