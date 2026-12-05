@@ -36,6 +36,18 @@ release, then publishes its image in `ghcr.io/fievezromain` with that version
 selected for that component. Keep `CAREEROS_REGISTRY` unchanged unless the
 images are mirrored elsewhere.
 
+Set `CAREEROS_OIDC_ISSUER` and `CAREEROS_WEB_OIDC_CLIENT_ID` in the same file.
+Use the issuer URL reachable by the browser and recognized by the APIs.
+Set `CAREEROS_OIDC_JWKS_URL` when the APIs need a different route to the signing
+keys. The Web callback, post-logout redirect and Profile API default to the
+browser's origin. The sample file lists their optional overrides.
+Register the selected redirect and logout URLs with the OIDC provider.
+
+Set any `CAREEROS_NGINX_*_UPSTREAM` override to an origin reachable from Web.
+For a separate Docker network, a value such as `http://profile:8111` requires
+Web and Profile to share that network and Profile to listen on its container
+interface. Nginx resolves these service names at startup.
+
 Sign in with `docker login ghcr.io` when the packages are private, then pull
 and start the versioned images without a local application build:
 

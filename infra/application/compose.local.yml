@@ -13,9 +13,9 @@ x-api: &api
     retries: 36
 
 x-oidc: &oidc
-  OIDC_ISSUER: http://localhost:8081/realms/careeros
+  OIDC_ISSUER: ${CAREEROS_OIDC_ISSUER:-http://localhost:8081/realms/careeros}
   OIDC_AUDIENCE: careeros-api
-  OIDC_JWKS_URL: http://127.0.0.1:8081/realms/careeros/protocol/openid-connect/certs
+  OIDC_JWKS_URL: ${CAREEROS_OIDC_JWKS_URL:-http://127.0.0.1:8081/realms/careeros/protocol/openid-connect/certs}
 
 services:
   web:
