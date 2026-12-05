@@ -1,0 +1,45 @@
+name: careeros-events
+
+services:
+  topology:
+    image: node:22-bookworm-slim
+    command: [node, /app/topology.mjs]
+    environment:
+      RABBITMQ_MANAGEMENT_URL: ${RABBITMQ_MANAGEMENT_URL:?Set RABBITMQ_MANAGEMENT_URL}
+      RABBITMQ_VHOST: ${RABBITMQ_VHOST:-careeros}
+      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:?Set RABBITMQ_USERNAME}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}
+    volumes:
+      - ./topology.mjs:/app/topology.mjs:ro
+    networks: [data]
+
+  profile-publisher:
+    profiles: [recommendations]
+    image: ${CAREEROS_REGISTRY:-ghcr.io/fievezromain}/careeros-profile-service:${CAREEROS_PROFILE_VERSION:?Set CAREEROS_PROFILE_VERSION}
+    entrypoint: []
+    command: [python, -m, careeros_profile.adapters.match_event_worker]
+    restart: on-failure
+    depends_on:
+      topology: {condition: service_completed_successfully}
+    environment:
+      DATABASE_URL: ${PROFILE_PUBLISHER_DATABASE_URL:?Set PROFILE_PUBLISHER_DATABASE_URL}
+      PROFILE_RABBITMQ_URL: ${PROFILE_RABBITMQ_URL:?Set PROFILE_RABBITMQ_URL}
+    networks: [data]
+
+  job-publisher:
+    profiles: [recommendations]
+    image: ${CAREEROS_REGISTRY:-ghcr.io/fievezromain}/careeros-job-service:${CAREEROS_JOB_VERSION:?Set CAREEROS_JOB_VERSION}
+    entrypoint: []
+    command: [python, -m, careeros_job.adapters.discovery_event_worker]
+    restart: on-failure
+    depends_on:
+      topology: {condition: service_completed_successfully}
+    environment:
+      DATABASE_URL: ${JOB_PUBLISHER_DATABASE_URL:?Set JOB_PUBLISHER_DATABASE_URL}
+      JOB_RABBITMQ_URL: ${JOB_RABBITMQ_URL:?Set JOB_RABBITMQ_URL}
+    networks: [data]
+
+networks:
+  data:
+    name: ${CAREEROS_DATA_NETWORK:-careeros-data}
+    external: true
