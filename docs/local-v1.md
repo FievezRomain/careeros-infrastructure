@@ -43,7 +43,9 @@ keys. The Web callback, post-logout redirect and Profile API default to the
 browser's origin. The sample file lists their optional overrides.
 Register the selected redirect and logout URLs with the OIDC provider.
 
-Set any `CAREEROS_NGINX_*_UPSTREAM` override to an origin reachable from Web.
+Set the `CAREEROS_NGINX_*_UPSTREAM` values and `CAREEROS_NGINX_KEYCLOAK_HOST_HEADER`
+in the same file. Compose supplies these values when it starts Nginx. Use
+origins reachable from Web.
 For a separate Docker network, a value such as `http://profile:8111` requires
 Web and Profile to share that network and Profile to listen on its container
 interface. Nginx resolves these service names at startup.
