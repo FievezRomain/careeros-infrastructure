@@ -22,11 +22,13 @@ test('realm applies the V1 security baseline', () => {
   assert.equal(realm.clients.find((client) => client.clientId === 'careeros-api').bearerOnly, true);
 });
 
-test('realm supports the active Web session with rotating short-lived tokens', () => {
+test('only Web uses one-hour access tokens and inherits the sliding session policy', () => {
   assert.equal(realm.accessTokenLifespan, 300);
-  assert.equal(realm.ssoSessionIdleTimeout, 5 * 24 * 60 * 60 + 60);
+  assert.equal(realm.ssoSessionIdleTimeout, 5 * 24 * 60 * 60 + 60 * 60);
   assert.equal(realm.ssoSessionMaxLifespan, 365 * 24 * 60 * 60);
   assert.equal(realm.refreshTokenMaxReuse, 0);
+  assert.deepEqual(realm.clients.filter((client) => client.attributes?.['access.token.lifespan'])
+    .map((client) => [client.clientId, client.attributes['access.token.lifespan']]), [['careeros-web', '3600']]);
 });
 
 test('public configuration contains no populated secret', () => {

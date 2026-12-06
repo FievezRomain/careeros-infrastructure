@@ -38,11 +38,12 @@ Both are local-development conveniences, not production exposure rules.
 
 ## Web session
 
-The CareerOS realm issues five-minute access tokens. The Web renews on user
-activity and ends its own inactivity window after five days. Keycloak allows
-one extra minute server-side for the interval between Web renewal requests and
-enforces a one-year maximum for a single SSO session. Refresh-token rotation
-remains enabled. Re-run the local provisioning command to apply the policy to
+The Web client issues one-hour access tokens through Keycloak. The realm default
+remains five minutes. The Web renews an expired token on user activity and ends
+its own inactivity window after five days. Keycloak allows one extra hour
+server-side for activity that took place while the last access token was still
+valid. It enforces a one-year maximum for a single SSO session and rotates
+refresh tokens. Re-run the local provisioning command to apply the policy to
 an existing CareerOS realm before deploying the Web image that renews sessions.
 
 ## Reuse decision later

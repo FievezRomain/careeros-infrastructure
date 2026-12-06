@@ -12,7 +12,7 @@
   "bruteForceProtected": true,
   "failureFactor": 5,
   "accessTokenLifespan": 300,
-  "ssoSessionIdleTimeout": 432060,
+  "ssoSessionIdleTimeout": 435600,
   "ssoSessionMaxLifespan": 31536000,
   "revokeRefreshToken": true,
   "refreshTokenMaxReuse": 0,
@@ -78,7 +78,7 @@
       "redirectUris": ["http://localhost:3000/*"],
       "webOrigins": ["http://localhost:3000"],
       "defaultClientScopes": ["basic", "profile", "email", "roles"],
-      "attributes": { "pkce.code.challenge.method": "S256" },
+      "attributes": { "pkce.code.challenge.method": "S256", "access.token.lifespan": "3600" },
       "protocolMappers": [
         {
           "name": "careeros-api-audience",
