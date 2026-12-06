@@ -77,6 +77,12 @@ and `.env.communication` for Telegram link signing. Use the corresponding
 service's configuration docs. The internal AI gateway address is
 `http://127.0.0.1:8119`.
 
+To enable career-direction suggestions, copy `infra/application/profile.env.example`
+to the ignored `infra/application/.env.profile`. Set `AI_GATEWAY_TOKEN` to an
+AI gateway credential with the `ai:invoke` scope. Set `AI_GATEWAY_URL` to the
+address reachable from Profile. Use HTTPS when Profile and the gateway run in
+separate Docker network namespaces. The file is optional when suggestions are disabled.
+
 Import the n8n workflows you want to run, supply their credentials in n8n
 and put their runtime variables in `.env.n8n`. Keep workflow activation
 explicit. [n8n runbooks](https://github.com/FievezRomain/careeros-automation/tree/main/docs)
