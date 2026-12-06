@@ -50,6 +50,9 @@ services:
       target: api
       args: {SERVICE: profile-service}
     command: ["uvicorn", "--factory", "--no-access-log", "careeros_profile.adapters.http:create_app"]
+    env_file:
+      - path: ./.env.profile
+        required: false
     environment:
       <<: *api-environment
       UVICORN_PORT: "8111"
