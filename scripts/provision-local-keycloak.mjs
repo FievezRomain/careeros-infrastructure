@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 
 const envPath = new URL('../infra/keycloak/.env', import.meta.url);
 const fixturePath = new URL('../.local/keycloak-test-user.json', import.meta.url);
+const realmPath = new URL('../infra/keycloak/realm/careeros-realm.json', import.meta.url);
 const base = 'http://localhost:8081';
 
 if (!existsSync(envPath)) throw new Error('Run python scripts/bootstrap_local.py first.');
@@ -33,7 +34,10 @@ async function api(path, method = 'GET', body) {
   return response.status === 201 || response.status === 204 ? null : response.json();
 }
 
+const realm = JSON.parse(readFileSync(realmPath, 'utf8'));
+const { accessTokenLifespan, ssoSessionIdleTimeout, ssoSessionMaxLifespan } = realm;
 await api('', 'PUT', {
+  accessTokenLifespan, ssoSessionIdleTimeout, ssoSessionMaxLifespan,
   smtpServer: {
     host: 'mailpit', port: '1025', from: 'notifications@example.invalid',
     fromDisplayName: 'CareerOS local only', auth: 'false', ssl: 'false', starttls: 'false',
@@ -41,6 +45,14 @@ await api('', 'PUT', {
   registrationAllowed: false,
   resetPasswordAllowed: false,
   bruteForceProtected: true,
+});
+
+const [defaultWebRef] = await api('clients?clientId=careeros-web');
+const defaultWeb = await api(`clients/${defaultWebRef.id}`);
+const accessTokenLifetime = realm.clients.find((client) => client.clientId === 'careeros-web')
+  .attributes['access.token.lifespan'];
+await api(`clients/${defaultWeb.id}`, 'PUT', {
+  attributes: { ...defaultWeb.attributes, 'access.token.lifespan': accessTokenLifetime },
 });
 
 const username = 'local-test-user';
@@ -66,6 +78,6 @@ if (!existing.length) {
 }
 if (process.argv.includes('--v1')) {
   const { provisionV1 } = await import('./local-v1-keycloak.mjs');
-  await provisionV1(api, username);
+  await provisionV1(api, username, accessTokenLifetime);
 }
 console.log('Local CareerOS fixture provisioned. Credentials remain in ignored .local/keycloak-test-user.json.');

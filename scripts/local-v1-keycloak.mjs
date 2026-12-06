@@ -5,7 +5,7 @@ export const browserScopes = ('profile:read profile:write jobs:read matching:rec
   'resume:drafts:generate resume:versions:read resume:versions:write resume:versions:approve ' +
   'ats:extractions:read applications:read applications:write applications:approve analytics:funnel:read').split(' ');
 
-export async function provisionV1(api, username) {
+export async function provisionV1(api, username, accessTokenLifetime) {
   const profile = await api('users/profile');
   if (!profile.attributes.some(attribute => attribute.name === 'local_tenant_id')) {
     await api('users/profile', 'PUT', { ...profile, attributes: [...profile.attributes, {
@@ -39,6 +39,7 @@ export async function provisionV1(api, username) {
     attributes: {
       'pkce.code.challenge.method': 'S256',
       'post.logout.redirect.uris': 'http://localhost:3000/sign-in',
+      'access.token.lifespan': accessTokenLifetime,
     },
     protocolMappers: [
       { name: 'careeros-api-audience', protocol: 'openid-connect', protocolMapper: 'oidc-audience-mapper',
