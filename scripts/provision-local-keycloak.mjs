@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 
 const envPath = new URL('../infra/keycloak/.env', import.meta.url);
 const fixturePath = new URL('../.local/keycloak-test-user.json', import.meta.url);
+const realmPath = new URL('../infra/keycloak/realm/careeros-realm.json', import.meta.url);
 const base = 'http://localhost:8081';
 
 if (!existsSync(envPath)) throw new Error('Run python scripts/bootstrap_local.py first.');
@@ -33,7 +34,9 @@ async function api(path, method = 'GET', body) {
   return response.status === 201 || response.status === 204 ? null : response.json();
 }
 
+const { accessTokenLifespan, ssoSessionIdleTimeout, ssoSessionMaxLifespan } = JSON.parse(readFileSync(realmPath, 'utf8'));
 await api('', 'PUT', {
+  accessTokenLifespan, ssoSessionIdleTimeout, ssoSessionMaxLifespan,
   smtpServer: {
     host: 'mailpit', port: '1025', from: 'notifications@example.invalid',
     fromDisplayName: 'CareerOS local only', auth: 'false', ssl: 'false', starttls: 'false',
